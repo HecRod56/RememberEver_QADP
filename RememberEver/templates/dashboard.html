@@ -36,7 +36,7 @@
             <p class="section-sub">Retoma la historia justo donde la dejaste.</p>
         </div>
         <div class="section-controls">
-            <a href="#" class="link-muted">Ver todo</a>
+            <a href="{% url 'catalogo' %}" class="link-muted">Ver todo</a>
             <button class="circle-btn">‹</button>
             <button class="circle-btn">›</button>
         </div>
@@ -44,7 +44,13 @@
 
     <div class="grid-4">
         <!-- Tarjeta 1 -->
-        <article class="media-card">
+        <article class="media-card js-open-modal"
+                 data-title="Severance"
+                 data-meta="Serie · Thriller · T2 E5"
+                 data-platform="Apple TV+"
+                 data-status="watching"
+                 data-progress="5 de 10 episodios (34:10)"
+                 data-percent="50">
             <div class="poster-box" style="background: linear-gradient(135deg, #0f3d3e, #1a5f63);">
                 <img src="{% static 'img/severance.png' %}" style="width:100%; height:100%; object-fit:cover;">
                 <span class="platform-badge">Apple TV+</span>
@@ -71,7 +77,13 @@
         </article>
 
         <!-- Tarjeta 2 -->
-        <article class="media-card">
+        <article class="media-card js-open-modal"
+                 data-title="The Bear"
+                 data-meta="Serie · Drama · T3 E4"
+                 data-platform="Hulu"
+                 data-status="watching"
+                 data-progress="4 de 10 episodios (18:45)"
+                 data-percent="40">
             <div class="poster-box" style="background: linear-gradient(135deg, #2b2d42, #4a4e69);">
                 <img src="{% static 'img/theBear.png' %}" style="width:100%; height:100%; object-fit:cover;">
                 <span class="platform-badge">Hulu</span>
@@ -98,7 +110,13 @@
         </article>
 
         <!-- Tarjeta 3 -->
-        <article class="media-card">
+        <article class="media-card js-open-modal"
+                 data-title="Shōgun"
+                 data-meta="Serie · Drama · T1 E7"
+                 data-platform="Disney+"
+                 data-status="watching"
+                 data-progress="7 de 10 episodios (42:00)"
+                 data-percent="70">
             <div class="poster-box" style="background: linear-gradient(135deg, #3d1e1e, #6e352c);">
                 <img src="{% static 'img/shogun.png' %}" style="width:100%; height:100%; object-fit:cover;">
                 <span class="platform-badge">Disney+</span>
@@ -125,7 +143,13 @@
         </article>
 
         <!-- Tarjeta 4 -->
-        <article class="media-card">
+        <article class="media-card js-open-modal"
+                 data-title="The Last of Us"
+                 data-meta="Serie · Drama · T1 E3"
+                 data-platform="Max"
+                 data-status="watching"
+                 data-progress="3 de 9 episodios (21:15)"
+                 data-percent="33">
             <div class="poster-box" style="background: linear-gradient(135deg, #1b3022, #395b44);">
                 <img src="{% static 'img/tlou.png' %}" style="width:100%; height:100%; object-fit:cover;">
                 <span class="platform-badge">Max</span>
@@ -165,7 +189,14 @@
 
     <div class="grid-3">
         <!-- Prioridad 1 -->
-        <article class="priority-card">
+        <article class="priority-card js-open-modal"
+                 data-title="Dune: Part Two"
+                 data-meta="Película · Ciencia Ficción · 2024"
+                 data-platform="Netflix"
+                 data-status="watchlist"
+                 data-progress="0h 00m de 2h 46m"
+                 data-percent="0"
+                 data-expiry="Sale en 2 días">
             <div class="priority-left">
                 <div class="mini-poster" style="background: linear-gradient(180deg, #d97706, #78350f);">
                     <img src="{% static 'img/dune2.png' %}" style="width:100%; height:100%; object-fit:cover;">
@@ -182,7 +213,14 @@
         </article>
 
         <!-- Prioridad 2 -->
-        <article class="priority-card">
+        <article class="priority-card js-open-modal"
+                 data-title="Past Lives"
+                 data-meta="Película · Romance · 2023"
+                 data-platform="Prime Video"
+                 data-status="watchlist"
+                 data-progress="0h 00m de 1h 46m"
+                 data-percent="0"
+                 data-expiry="Sale en 5 días">
             <div class="priority-left">
                 <div class="mini-poster" style="background: linear-gradient(180deg, #1d4ed8, #1e3a8a);">
                     <img src="{% static 'img/pastlives.png' %}" style="width:100%; height:100%; object-fit:cover;">
@@ -199,7 +237,13 @@
         </article>
 
         <!-- Prioridad 3 -->
-        <article class="priority-card">
+        <article class="priority-card js-open-modal"
+                 data-title="Arrival"
+                 data-meta="Película · Ciencia Ficción · 2016"
+                 data-platform="Netflix"
+                 data-status="watchlist"
+                 data-progress="0h 00m de 1h 56m"
+                 data-percent="0">
             <div class="priority-left">
                 <div class="mini-poster" style="background: linear-gradient(180deg, #4b5563, #1f2937);">
                     <img src="{% static 'img/arrival.png' %}" style="width:100%; height:100%; object-fit:cover;">

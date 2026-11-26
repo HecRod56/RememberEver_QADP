@@ -49,4 +49,124 @@
         <span>Diseñado para organizar tu tiempo de pantalla.</span>
     </footer>
 </body>
+
+<!-- Modal Compartido: Detalle y Registro de Progreso -->
+<div id="mediaModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <div class="modal-badges">
+                    <span id="mPlatform" class="platform-badge">Apple TV+</span>
+                    <span id="mExpiry" class="status-tag tag-urgent" style="display: none;"></span>
+                </div>
+                <h2 id="mTitle">Título</h2>
+                <p id="mMeta" class="modal-meta">Serie · Thriller · 2022</p>
+            </div>
+            <button id="closeModalBtn" class="modal-close" title="Cerrar">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Selector de Estado -->
+            <div class="form-group">
+                <label for="mStatus">Estado en tu catálogo</label>
+                <select id="mStatus" class="modal-input">
+                    <option value="watching">Viendo actualmente</option>
+                    <option value="watchlist">Pendiente (Watchlist)</option>
+                    <option value="completed">Completado</option>
+                    <option value="paused">En pausa</option>
+                </select>
+            </div>
+
+            <!-- Registro de Avance (Episodio o Minuto) -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label id="mUnitLabel" for="mProgressInput">Episodio / Minuto actual</label>
+                    <input type="text" id="mProgressInput" class="modal-input" value="T2 · E5 (34:10)">
+                </div>
+                <div class="form-group">
+                    <label for="mPercentInput">Progreso (%)</label>
+                    <input type="number" id="mPercentInput" class="modal-input" min="0" max="100" value="50">
+                </div>
+            </div>
+
+            <!-- Barra Visual Sincronizada -->
+            <div class="modal-progress-preview">
+                <div class="progress-info">
+                    <span>Avance registrado</span>
+                    <span id="mPercentLabel">50%</span>
+                </div>
+                <div class="progress-track">
+                    <div id="mProgressBar" class="progress-fill" style="width: 50%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" id="cancelModalBtn" class="btn-secondary-dark">Cancelar</button>
+            <button type="button" id="saveModalBtn" class="btn-primary-orange">Guardar progreso</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('mediaModal');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const cancelBtn = document.getElementById('cancelModalBtn');
+    const saveBtn = document.getElementById('saveModalBtn');
+
+    const mTitle = document.getElementById('mTitle');
+    const mMeta = document.getElementById('mMeta');
+    const mPlatform = document.getElementById('mPlatform');
+    const mExpiry = document.getElementById('mExpiry');
+    const mStatus = document.getElementById('mStatus');
+    const mProgressInput = document.getElementById('mProgressInput');
+    const mPercentInput = document.getElementById('mPercentInput');
+    const mPercentLabel = document.getElementById('mPercentLabel');
+    const mProgressBar = document.getElementById('mProgressBar');
+
+    // Abrir modal desde cualquier tarjeta con clase .js-open-modal
+    document.querySelectorAll('.js-open-modal').forEach(card => {
+        card.addEventListener('click', (e) => {
+            // Evitar que botones internos como "+1 Ep" disparen el modal si no se desea
+            if (e.target.closest('button')) return;
+
+            mTitle.textContent = card.dataset.title || 'Sin título';
+            mMeta.textContent = card.dataset.meta || '';
+            mPlatform.textContent = card.dataset.platform || 'Streaming';
+            mStatus.value = card.dataset.status || 'watching';
+            mProgressInput.value = card.dataset.progress || '';
+
+            const pct = card.dataset.percent || '0';
+            mPercentInput.value = pct;
+            mPercentLabel.textContent = pct + '%';
+            mProgressBar.style.width = pct + '%';
+
+            if (card.dataset.expiry) {
+                mExpiry.textContent = '🕒 ' + card.dataset.expiry;
+                mExpiry.style.display = 'inline-block';
+            } else {
+                mExpiry.style.display = 'none';
+            }
+
+            modal.classList.add('open');
+        });
+    });
+
+    // Actualizar barra en tiempo real dentro del modal
+    mPercentInput.addEventListener('input', () => {
+        const val = Math.min(100, Math.max(0, mPercentInput.value || 0));
+        mPercentLabel.textContent = val + '%';
+        mProgressBar.style.width = val + '%';
+    });
+
+    const closeModal = () => modal.classList.remove('open');
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    saveBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+});
+</script>
 </html>
