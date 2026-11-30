@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Iniciar sesión — RememberEver{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card card">
+        <span class="landing-eyebrow">QUÉ BUENO TENERTE DE VUELTA</span>
+        <h1>Iniciar sesión</h1>
+        <p class="auth-intro">Entra para continuar justo donde lo dejaste.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% if form.non_field_errors %}
+                <div class="auth-errors" role="alert">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="{{ form.username.id_for_label }}">Correo electrónico</label>
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.password.id_for_label }}">Contraseña</label>
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+            <button type="submit" class="btn-primary-orange auth-submit">Iniciar sesión</button>
+        </form>
+        <p class="auth-switch">
+            ¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Regístrate</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

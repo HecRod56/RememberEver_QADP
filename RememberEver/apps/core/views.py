@@ -1,6 +1,6 @@
 from datetime import timedelta
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from apps.catalog.models import EstadoChoices
 from apps.catalog.patterns.strategy import (
@@ -10,6 +10,12 @@ from apps.catalog.patterns.strategy import (
 )
 from apps.catalog.services import CatalogoService, EstadisticasService
 from apps.subscriptions.models import Plataforma
+
+
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    return render(request, "core/home.html")
 
 
 @login_required

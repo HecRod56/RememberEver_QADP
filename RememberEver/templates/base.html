@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Watchlist — Gestor de Catálogo</title>
+    <title>{% block title %}Watchlist — Gestor de Catálogo{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -13,25 +13,27 @@
 <body>
     <header class="navbar">
         <div class="nav-left">
-            <a href="{% url 'dashboard' %}" class="brand">
+            <a href="{% url 'home' %}" class="brand">
                 <span class="brand-icon">▶</span>
                 <span class="brand-name">watchlist</span>
             </a>
+            {% if request.user.is_authenticated %}
             <nav class="nav-links">
                 <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Inicio</a>
                 <a href="{% url 'catalogo' %}" class="{% if request.resolver_match.url_name == 'catalogo' %}active{% endif %}">Mi biblioteca</a>
                 <a href="{% url 'suscripciones' %}" class="{% if request.resolver_match.url_name == 'suscripciones' %}active{% endif %}">Suscripciones</a>
             </nav>
+            {% endif %}
         </div>
 
         <div class="nav-right">
+            {% if request.user.is_authenticated %}
             <div class="search-box">
                 <span class="search-icon">🔍</span>
                 <input type="text" placeholder="Buscar títulos, géneros...">
                 <kbd>⌘K</kbd>
             </div>
             <button class="icon-btn" title="Notificaciones">🔔</button>
-            {% if request.user.is_authenticated %}
             <button type="button" class="user-profile" id="openFreeTimeModalBtn"
                     aria-haspopup="dialog" aria-controls="freeTimeModal">
                 <span class="avatar">HM</span>
@@ -40,14 +42,13 @@
                     <span class="user-sub">{{ request.user.tiempo_libre_semanal }} min libres/semana</span>
                 </span>
             </button>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary-dark">Cerrar sesión</button>
+            </form>
             {% else %}
-            <div class="user-profile">
-                <div class="avatar">HM</div>
-                <div class="user-info">
-                    <span class="user-name">Mi Espacio</span>
-                    <span class="user-sub">Catálogo personal</span>
-                </div>
-            </div>
+            <a href="{% url 'login' %}" class="btn-secondary-dark">Iniciar sesión</a>
+            <a href="{% url 'registro' %}" class="btn-primary-orange">Registrarse</a>
             {% endif %}
         </div>
     </header>

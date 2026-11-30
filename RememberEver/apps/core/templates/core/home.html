@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}RememberEver — Tu próxima historia empieza aquí{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="landing-hero">
+    <div class="landing-copy">
+        <span class="landing-eyebrow">TU TIEMPO, TUS HISTORIAS</span>
+        <h1>Menos buscando.<br>Más disfrutando.</h1>
+        <p>
+            Organiza lo que quieres ver, sigue tu progreso y encuentra qué historia
+            continuar según el tiempo que tienes.
+        </p>
+        <div class="landing-actions">
+            <a href="{% url 'registro' %}" class="btn-primary-orange">Crear mi cuenta</a>
+            <a href="{% url 'login' %}" class="btn-secondary-dark">Ya tengo una cuenta</a>
+        </div>
+    </div>
+    <aside class="landing-card card">
+        <span class="landing-card-icon" aria-hidden="true">▶</span>
+        <p class="landing-card-label">Tu próxima noche de historias</p>
+        <h2>Todo lo que quieres ver, en un solo lugar.</h2>
+        <ul class="landing-benefits">
+            <li>Tu biblioteca personal siempre organizada</li>
+            <li>Tu progreso, listo para retomar</li>
+            <li>Prioridades que se adaptan a tu tiempo</li>
+        </ul>
+    </aside>
+</section>
+{% endblock %}

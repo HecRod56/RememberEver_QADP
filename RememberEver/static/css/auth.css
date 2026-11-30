@@ -1,0 +1,147 @@
+.landing-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    align-items: center;
+    gap: 4rem;
+    min-height: 65vh;
+    padding: 2rem 0;
+}
+
+.landing-copy {
+    max-width: 650px;
+}
+
+.landing-eyebrow {
+    display: inline-block;
+    margin-bottom: 1rem;
+    color: var(--accent-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.landing-copy h1 {
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: -0.06em;
+}
+
+.landing-copy > p,
+.auth-intro {
+    margin-top: 1.25rem;
+    color: var(--text-primary);
+    opacity: 0.78;
+    font-size: 1.05rem;
+    max-width: 560px;
+}
+
+.landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 2rem;
+}
+
+.landing-card {
+    padding: 2rem;
+}
+
+.landing-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1.5rem;
+    border-radius: var(--radius-md);
+    background: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.landing-card-label {
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+    opacity: 0.7;
+    font-size: 0.85rem;
+}
+
+.landing-card h2 {
+    font-size: 1.6rem;
+    line-height: 1.25;
+}
+
+.landing-benefits {
+    display: grid;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+    padding-left: 1.1rem;
+    color: var(--text-primary);
+    opacity: 0.82;
+}
+
+.auth-page {
+    display: flex;
+    justify-content: center;
+    padding: 2rem 0;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 2rem;
+}
+
+.auth-card h1 {
+    font-size: 1.8rem;
+}
+
+.auth-intro {
+    margin: 0.4rem 0 1.5rem;
+    font-size: 0.92rem;
+}
+
+.auth-submit {
+    width: 100%;
+    margin-top: 0.35rem;
+}
+
+.auth-switch {
+    margin-top: 1.25rem;
+    color: var(--text-primary);
+    opacity: 0.8;
+    text-align: center;
+    font-size: 0.88rem;
+}
+
+.auth-switch a {
+    color: var(--accent-primary);
+    font-weight: 600;
+}
+
+.auth-help {
+    color: var(--text-primary);
+    opacity: 0.7;
+    font-size: 0.75rem;
+}
+
+.auth-errors {
+    margin-bottom: 0.75rem;
+    color: #f87171;
+    font-size: 0.82rem;
+}
+
+.auth-errors ul {
+    padding-left: 1.2rem;
+}
+
+@media (max-width: 760px) {
+    .landing-hero {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+        min-height: auto;
+    }
+
+    .landing-copy h1 {
+        font-size: clamp(2.5rem, 12vw, 4rem);
+    }
+}
