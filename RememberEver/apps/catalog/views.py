@@ -17,13 +17,18 @@ def actualizar_progreso(request):
     contenido_id = request.POST.get("contenido_id")
     nuevo_estado = request.POST.get("estado_actual")
     minutos_avance = int(request.POST.get("minutos_avance") or 0)
+    episodios_avance = int(request.POST.get("episodios_avance") or 0)
 
     modelo = Pelicula if tipo == "pelicula" else Serie
     contenido = get_object_or_404(modelo, id=contenido_id, usuario=request.user)
 
     try:
         # Ejecución polimórfica mediante el Patrón State
-        if minutos_avance > 0:
+        if episodios_avance > 0:
+            if not isinstance(contenido, Serie):
+                raise ValueError("Solo se pueden registrar episodios para una serie.")
+            contenido.estado.registrar_episodios(contenido, episodios_avance)
+        elif minutos_avance > 0:
             contenido.estado.registrar_avance(contenido, minutos_avance)
         elif nuevo_estado == EstadoChoices.EN_CURSO:
             contenido.estado.iniciar(contenido)

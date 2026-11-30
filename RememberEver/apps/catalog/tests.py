@@ -151,3 +151,108 @@ class PatronStrategyYServiciosTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.peli_corta_netflix.refresh_from_db()
         self.assertEqual(self.peli_corta_netflix.minutos_vistos, 30)
+        registro = RegistroVisualizacion.objects.get(usuario=self.user)
+        self.assertEqual(registro.contenido, self.peli_corta_netflix)
+        self.assertEqual(registro.minutos_consumidos, 30)
+
+    def test_vista_actualizar_progreso_registra_minutos_de_serie(self):
+        serie = Serie.objects.create(
+            usuario=self.user,
+            plataforma=self.netflix,
+            titulo="Severance",
+            duracion_total=95,
+            total_temporadas=1,
+        )
+        episodio = serie.agregar_temporada(1).agregar_episodio(1, "Good News About Hell", 45)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("actualizar_progreso"),
+            {
+                "tipo_contenido": "serie",
+                "contenido_id": serie.id,
+                "estado_actual": EstadoChoices.EN_CURSO,
+                "minutos_avance": 20,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        episodio.refresh_from_db()
+        self.assertEqual(episodio.minutos_vistos, 20)
+        registro = RegistroVisualizacion.objects.get(usuario=self.user)
+        self.assertEqual(registro.contenido, serie)
+        self.assertEqual(registro.minutos_consumidos, 20)
+
+    def test_vista_actualizar_progreso_registra_episodios_de_serie(self):
+        serie = Serie.objects.create(
+            usuario=self.user,
+            plataforma=self.netflix,
+            titulo="Severance",
+            duracion_total=135,
+            total_temporadas=1,
+        )
+        temporada = serie.agregar_temporada(1)
+        episodio_1 = temporada.agregar_episodio(1, "Episodio 1", 45)
+        episodio_2 = temporada.agregar_episodio(2, "Episodio 2", 50)
+        episodio_3 = temporada.agregar_episodio(3, "Episodio 3", 40)
+        episodio_1.actualizar_progreso(15)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("actualizar_progreso"),
+            {
+                "tipo_contenido": "serie",
+                "contenido_id": serie.id,
+                "estado_actual": EstadoChoices.EN_CURSO,
+                "episodios_avance": 2,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        episodio_1.refresh_from_db()
+        episodio_2.refresh_from_db()
+        episodio_3.refresh_from_db()
+        self.assertTrue(episodio_1.completado)
+        self.assertTrue(episodio_2.completado)
+        self.assertFalse(episodio_3.completado)
+        registro = RegistroVisualizacion.objects.get(usuario=self.user)
+        self.assertEqual(registro.contenido, serie)
+        self.assertEqual(registro.minutos_consumidos, 80)
+
+    def test_vista_informa_si_se_registran_mas_episodios_de_los_disponibles(self):
+        serie = Serie.objects.create(
+            usuario=self.user,
+            plataforma=self.netflix,
+            titulo="Severance",
+            duracion_total=45,
+            total_temporadas=1,
+        )
+        episodio = serie.agregar_temporada(1).agregar_episodio(1, "Episodio 1", 45)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("actualizar_progreso"),
+            {
+                "tipo_contenido": "serie",
+                "contenido_id": serie.id,
+                "estado_actual": EstadoChoices.EN_CURSO,
+                "episodios_avance": 2,
+            },
+            follow=True,
+        )
+
+        self.assertContains(response, "Solo quedan 1 episodio pendiente para registrar.")
+        episodio.refresh_from_db()
+        self.assertFalse(episodio.completado)
+        self.assertEqual(RegistroVisualizacion.objects.count(), 0)
+
+    def test_modal_de_progreso_se_renderiza_en_catalogo_y_dashboard(self):
+        self.client.force_login(self.user)
+
+        for url_name in ("catalogo", "dashboard"):
+            with self.subTest(page=url_name):
+                response = self.client.get(reverse(url_name))
+                self.assertContains(response, 'id="progressForm"')
+                self.assertContains(response, 'name="contenido_id"')
+                self.assertContains(response, 'name="minutos_avance"')
+                self.assertContains(response, "episodios_avance")
