@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard — RememberEver{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Hero & Métricas -->
+<section class="hero-header">
+    <div class="hero-text">
+        <span class="eyebrow">TU ESPACIO PERSONAL</span>
+        <h1>Una buena noche empieza aquí.</h1>
+        <p>Menos tiempo buscando. Más historias que valen la pena terminar.</p>
+    </div>
+    <div class="hero-stats">
+        <div class="stat-item">
+            <strong>{{ count_en_progreso }}</strong>
+            <span>En progreso</span>
+        </div>
+        <div class="stat-item">
+            <strong>{{ count_en_lista }}</strong>
+            <span>En tu lista</span>
+        </div>
+        <div class="stat-item">
+            <strong>{{ horas_mes }}h</strong>
+            <span>Visto este mes</span>
+        </div>
+    </div>
+</section>
+
+<!-- Sección: Continuar viendo (Estado EN_CURSO) -->
+<section class="section-block">
+    <div class="section-header">
+        <div class="section-title-group">
+            <div class="title-row">
+                <h2>Continuar viendo</h2>
+                <span class="count-pill">{{ count_en_progreso }}</span>
+            </div>
+            <p class="section-sub">Retoma la historia justo donde la dejaste.</p>
+        </div>
+        <div class="section-controls">
+            <a href="{% url 'catalogo' %}?estado=EN_CURSO" class="link-muted">Ver todo</a>
+        </div>
+    </div>
+
+    <div class="grid-4">
+        {% for item in en_progreso %}
+            {% with progreso=item.obtener_progreso_global %}
+            <article class="media-card js-open-modal"
+                     data-id="{{ item.id }}"
+                     data-tipo="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}"
+                     data-action-url="{% url 'actualizar_progreso' %}"
+                     data-title="{{ item.titulo }}"
+                     data-meta="{% if item.total_temporadas %}Serie · {{ item.total_temporadas }} temp.{% else %}Película · {{ item.duracion_total }} min{% endif %}"
+                     data-platform="{{ item.plataforma.nombre }}"
+                     data-status="{{ item.estado_actual }}"
+                     data-percent="{{ progreso }}"
+                     {% if item.fecha_limite_visualizacion %}data-expiry="Vence el {{ item.fecha_limite_visualizacion|date:'d/m/Y' }}"{% endif %}>
+                
+                <div class="poster-box">
+                    {% if item.poster_url %}
+                        <img src="{{ item.poster_url }}" alt="{{ item.titulo }}" class="poster-img">
+                    {% endif %}
+                    <span class="platform-badge" style="position: relative; z-index: 2;">{{ item.plataforma.nombre }}</span>
+                    <button type="button" class="play-circle" title="Registrar sesión">▶</button>
+                </div>
+
+                <div class="card-body">
+                    <div class="card-top">
+                        <h3>{{ item.titulo }}</h3>
+                        <span class="dots">•••</span>
+                    </div>
+
+                    {% if item.total_temporadas %}
+                        {% with sig=item.obtener_episodio_siguiente %}
+                        <p class="episode-meta">
+                            {% if sig %}
+                                T{{ sig.temporada.numero_temporada }} · E{{ sig.numero_episodio }} · {{ sig.titulo }}
+                            {% else %}
+                                Todos los episodios al día
+                            {% endif %}
+                        </p>
+                        {% endwith %}
+                    {% else %}
+                        <p class="episode-meta">{{ item.minutos_vistos }} de {{ item.duracion_total }} min vistos</p>
+                    {% endif %}
+
+                    <div class="progress-info">
+                        <span>Avance global</span>
+                        <span>{{ progreso }}%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: {{ progreso }}%;"></div>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>Siguiente sesión lista</span>
+                        <form method="post" action="{% url 'actualizar_progreso' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="tipo_contenido" value="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}">
+                            <input type="hidden" name="contenido_id" value="{{ item.id }}">
+                            <input type="hidden" name="estado_actual" value="EN_CURSO">
+                            <input type="hidden" name="minutos_avance" value="{% if item.total_temporadas %}45{% else %}30{% endif %}">
+                            <button type="submit" class="btn-ep">
+                                {% if item.total_temporadas %}+1 Ep{% else %}+30m{% endif %}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+            {% endwith %}
+        {% empty %}
+            <p class="empty-state">No tienes títulos en curso todavía. Inicia alguno desde tu lista de prioridad.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Sección: Por vencer y Prioridad (Patrón Strategy) -->
+<section class="section-block">
+    <div class="section-header">
+        <div class="section-title-group">
+            <h2>Por vencer y Prioridad</h2>
+            <p class="section-sub">Títulos ordenados dinámicamente según tu criterio de recomendación.</p>
+        </div>
+
+        <!-- Selector conectado a CatalogoService (Patrón Strategy) -->
+        <form method="get" action="{% url 'dashboard' %}">
+            <select name="estrategia" class="filter-dropdown" onchange="this.form.submit()">
+                <option value="expiracion" {% if estrategia_actual == 'expiracion' %}selected{% endif %}>
+                    ☰ Más urgentes primero (Expiración)
+                </option>
+                <option value="tiempo" {% if estrategia_actual == 'tiempo' %}selected{% endif %}>
+                    ☰ Según mi tiempo libre
+                </option>
+                <option value="suscripcion" {% if estrategia_actual == 'suscripcion' %}selected{% endif %}>
+                    ☰ Suscripciones activas primero
+                </option>
+            </select>
+        </form>
+    </div>
+
+    <div class="grid-3">
+        {% for item in priorizados %}
+            {% with progreso=item.obtener_progreso_global %}
+            <article class="priority-card js-open-modal"
+                     data-id="{{ item.id }}"
+                     data-tipo="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}"
+                     data-action-url="{% url 'actualizar_progreso' %}"
+                     data-title="{{ item.titulo }}"
+                     data-meta="{% if item.total_temporadas %}Serie{% else %}Película{% endif %} · {{ item.duracion_total }} min"
+                     data-platform="{{ item.plataforma.nombre }}"
+                     data-status="{{ item.estado_actual }}"
+                     data-percent="{{ progreso }}"
+                     {% if item.fecha_limite_visualizacion %}data-expiry="Vence el {{ item.fecha_limite_visualizacion|date:'d/m/Y' }}"{% endif %}>
+                
+                <div class="priority-left">
+                    <div class="mini-poster">
+                        {% if item.poster_url %}
+                            <img src="{{ item.poster_url }}" alt="{{ item.titulo }}" class="poster-img">
+                        {% else %}
+                            <span class="poster-initials">{{ item.titulo|slice:":2"|upper }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="service-label">{{ item.plataforma.nombre }}</span>
+                </div>
+
+                <div class="priority-right">
+                    {% if item.esta_proximo_a_vencer %}
+                        <span class="status-tag tag-urgent">🕒 Vence {{ item.fecha_limite_visualizacion|date:"d M" }}</span>
+                    {% else %}
+                        <span class="status-tag tag-priority">⚑ Prioridad #{{ forloop.counter }}</span>
+                    {% endif %}
+
+                    <h3>{{ item.titulo }}</h3>
+                    <p class="meta-line">
+                        {% if item.total_temporadas %}Serie · {{ item.total_temporadas }} temp.{% else %}Película{% endif %} · {{ item.get_estado_actual_display }}
+                    </p>
+                    <p class="duration-line">🕒 {{ item.duracion_total }} min totales</p>
+
+                    <form method="post" action="{% url 'actualizar_progreso' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipo_contenido" value="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}">
+                        <input type="hidden" name="contenido_id" value="{{ item.id }}">
+                        <input type="hidden" name="estado_actual" value="EN_CURSO">
+                        <button type="submit" class="{% if forloop.first %}btn-primary-orange{% else %}btn-secondary-dark{% endif %} btn-full">
+                            + Ver esta noche
+                        </button>
+                    </form>
+                </div>
+            </article>
+            {% endwith %}
+        {% empty %}
+            <p class="empty-state">Tu lista de pendientes está vacía. Agrega contenido desde el Catálogo o el Admin.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

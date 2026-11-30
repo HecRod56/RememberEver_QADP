@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Suscripciones — RememberEver{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/subscriptions.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Cabecera de Insights -->
+<section class="hero-header">
+    <div class="hero-text">
+        <span class="eyebrow">ANÁLISIS DE SUSCRIPCIONES</span>
+        <h1>Haz que cada suscripción valga la pena.</h1>
+        <p>Descubre dónde está concentrada tu lista y conserva solo los servicios que realmente aprovechas.</p>
+    </div>
+    <div class="insights-meta-controls">
+        <div class="data-badge-row">
+            <span class="pill-tag">ANÁLISIS EN VIVO</span>
+            <span class="muted-small">{{ total_servicios }} servicios comparados</span>
+        </div>
+    </div>
+</section>
+
+<!-- Tarjetas Superiores: Recomendación + Total de Horas -->
+<section class="insights-top-grid">
+    <!-- Tarjeta Destacada -->
+    <article class="recommended-card">
+        {% if recomendado %}
+        <div class="rec-left">
+            <div class="rec-header">
+                <span class="rec-label">Servicio recomendado este mes</span>
+            </div>
+            <h2>{{ recomendado.plataforma.nombre }}</h2>
+            <p class="rec-desc">
+                {{ recomendado.horas_pendientes }} horas de buenas historias. Tu mejor relación horas por peso/dólar.
+            </p>
+            <div class="rec-actions">
+                <form method="post" action="{% url 'alternar_suscripcion' recomendado.suscripcion.id %}">
+                    {% csrf_token %}
+                    {% if recomendado.suscripcion.activa %}
+                        <button type="submit" class="btn-secondary-dark">Suscripción activa ✓</button>
+                    {% else %}
+                        <button type="submit" class="btn-primary-orange">Suscribirse</button>
+                    {% endif %}
+                </form>
+                <span class="price-tag">${{ recomendado.costo_mensual }} / mes</span>
+            </div>
+        </div>
+        <div class="rec-right">
+            <span class="best-value-badge">MEJOR VALOR</span>
+            <div class="score-big">
+                <strong>{{ recomendado.puntaje_valor|floatformat:2 }}</strong>
+                <span>horas en lista / $</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="rec-left">
+            <span class="rec-label">Sin suscripciones registradas</span>
+            <h2>Agrega tus plataformas</h2>
+            <p class="rec-desc">Registra tus servicios de streaming para calcular su rentabilidad automática.</p>
+        </div>
+        {% endif %}
+    </article>
+
+    <!-- Tarjeta Total de Horas -->
+    <article class="total-hours-card">
+        <span class="rec-label">Horas totales en tu lista</span>
+        <div class="hours-display">
+            <strong>{{ total_horas }}</strong>
+            <span>hrs</span>
+        </div>
+        <p class="rec-desc">{{ total_titulos_pendientes }} títulos repartidos en {{ total_servicios }} plataformas de streaming</p>
+
+        <!-- Barra segmentada dinámica -->
+        <div class="segmented-bar">
+            {% for fila in filas %}
+                {% if fila.pct_segmento > 0 %}
+                <span style="width: {{ fila.pct_segmento }}%; background: {{ fila.color }};"
+                      title="{{ fila.plataforma.nombre }}: {{ fila.horas_pendientes }}h"></span>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if plataforma_mayor %}
+            <span class="muted-small">
+                {{ plataforma_mayor.plataforma.nombre }} concentra la mayoría: {{ plataforma_mayor.horas_pendientes }} hrs
+            </span>
+        {% endif %}
+    </article>
+</section>
+
+<!-- Sección Central: Tabla Comparativa + Gráfica de Barras -->
+<section class="insights-middle-grid">
+    <!-- Tabla de Comparación -->
+    <article class="panel-card">
+        <div class="panel-header">
+            <div>
+                <h3>Compara tus servicios</h3>
+                <p>Ordenados por puntaje de valor para decidir fácilmente tu próxima suscripción.</p>
+            </div>
+            <span class="count-pill">{{ total_servicios }} servicios</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="services-table">
+                <thead>
+                    <tr>
+                        <th>PLATAFORMA</th>
+                        <th>HORAS PENDIENTES</th>
+                        <th>COSTO MENSUAL</th>
+                        <th>PUNTAJE DE VALOR ↓</th>
+                        <th>SUGERENCIA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas %}
+                    <tr class="{% if forloop.first %}row-highlight{% endif %}">
+                        <td>
+                            <div class="plat-cell">
+                                <span class="rank-num {% if forloop.first %}active-rank{% endif %}">{{ fila.rank }}</span>
+                                <div>
+                                    <strong>{{ fila.plataforma.nombre }}</strong>
+                                    <small>{{ fila.titulos_count }} título(s)</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ fila.horas_pendientes }} hrs</td>
+                        <td>${{ fila.costo_mensual }}</td>
+                        <td>
+                            <div class="score-cell">
+                                <span class="score-val {% if fila.puntaje_valor >= 2.0 %}highlight{% endif %}">
+                                    {{ fila.puntaje_valor|floatformat:2 }}
+                                </span>
+                                <div class="mini-bar">
+                                    <div style="width: {{ fila.pct_puntaje }}%; background: {% if fila.puntaje_valor >= 2.0 %}var(--accent-primary){% else %}var(--text-muted){% endif %};"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'alternar_suscripcion' fila.suscripcion.id %}">
+                                {% csrf_token %}
+                                {% if fila.suscripcion.activa %}
+                                    <button type="submit" class="badge-action badge-pause" title="Clic para pausar">
+                                        Pausar (Activa)
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="badge-action badge-sub" title="Clic para activar">
+                                        Suscribir
+                                    </button>
+                                {% endif %}
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="muted-small" style="text-align:center; padding: 2rem;">
+                            Aún no has registrado suscripciones.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="panel-footnote">Puntaje de valor = horas pendientes en lista ÷ costo mensual. Entre más alto, mejor.</p>
+    </article>
+
+    <!-- Gráfica Horizontal: Dónde está tu lista -->
+    <article class="panel-card chart-panel">
+        <div class="panel-header">
+            <div>
+                <h3>Dónde está tu lista</h3>
+                <p>Horas pendientes, ordenadas de mayor a menor</p>
+            </div>
+        </div>
+
+        <div class="bar-chart">
+            {% for fila in filas|dictsortreversed:"horas_pendientes" %}
+            <div class="bar-row">
+                <span class="bar-label">{{ fila.plataforma.nombre }}</span>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width: {{ fila.pct_barra_horiz }}%; background: {{ fila.color }};"></div>
+                    <span class="bar-value">{{ fila.horas_pendientes }}h</span>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="chart-axis">
+                <span>0</span>
+                <span>25%</span>
+                <span>50%</span>
+                <span>75%</span>
+                <span>100%</span>
+            </div>
+            <span class="axis-title">DISTRIBUCIÓN DE HORAS PENDIENTES</span>
+        </div>
+
+        <p class="panel-footnote">Más horas ≠ mejor valor. Compara el costo antes de suscribirte.</p>
+    </article>
+</section>
+
+<!-- Banner Inferior: Rotación Inteligente -->
+<section class="rotation-banner">
+    <div class="rotation-left">
+        <span class="rotation-badge">ROTACIÓN INTELIGENTE</span>
+        <div>
+            <h4>Más historias. Menos suscripciones.</h4>
+            <p>
+                {% if conservar_nombres %}
+                    Prioriza <strong>{{ conservar_nombres }}</strong>. Pausa el resto hasta que crezca tu lista en esas plataformas.
+                {% else %}
+                    Mantén activas solo las plataformas donde tengas contenido próximo a ver.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="rotation-right">
+        <strong>${{ ahorro_potencial }}</strong>
+        <span>ahorro mensual potencial</span>
+    </div>
+</section>
+{% endblock %}

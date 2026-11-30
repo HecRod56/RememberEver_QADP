@@ -16,12 +16,11 @@ Including another URLconf
 """
 # urls.py
 from django.contrib import admin
-from django.urls import path
-from django.views.generic import TemplateView
+from django.urls import path, include
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', TemplateView.as_view(template_name='dashboard.html'), name='dashboard'),
-    path('catalogo/', TemplateView.as_view(template_name='catalogo.html'), name='catalogo'),
-    path('suscripciones/', TemplateView.as_view(template_name='suscripciones.html'), name='suscripciones'),
+    path("admin/", admin.site.urls),
+    path("", include("apps.core.urls")),
+    path("", include("apps.catalog.urls")),
+    path("", include("apps.subscriptions.urls")),
 ]

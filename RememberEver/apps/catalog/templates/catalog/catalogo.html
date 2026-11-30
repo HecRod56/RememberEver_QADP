@@ -1,0 +1,345 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mi Biblioteca — RememberEver{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/catalog.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Cabecera de Biblioteca -->
+<section class="hero-header">
+    <div class="hero-text">
+        <span class="eyebrow">TU COLECCIÓN, TODO EN UN MISMO LUGAR</span>
+        <h1>Mi biblioteca</h1>
+        <p>Cada historia que has guardado. Cada título que sigues teniendo en mente.</p>
+    </div>
+    <div>
+        <button type="button" id="openAddModalBtn" class="btn-primary-orange">+ Agregar título</button>
+    </div>
+</section>
+
+<!-- Layout Principal: Filtros (Izquierda) + Catálogo (Derecha) -->
+<section class="library-layout">
+    <!-- Barra Lateral de Filtros -->
+    <aside class="filters-sidebar">
+        <div class="filters-top">
+            <span>☰ Filtros</span>
+            <a href="{% url 'catalogo' %}" class="reset-link">Limpiar</a>
+        </div>
+
+        <!-- Filtro: Estado -->
+        <div class="filter-group">
+            <h4>ESTADO</h4>
+            <ul class="filter-list">
+                <li>
+                    <a href="{% url 'catalogo' %}" class="filter-item {% if not filtro_estado %}active{% endif %}">
+                        <span><i class="check-box {% if not filtro_estado %}checked{% endif %}">{% if not filtro_estado %}✓{% endif %}</i> Todos los títulos</span>
+                        <span class="filter-count">{{ total_count }}</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="?estado=EN_CURSO{% if filtro_plataforma %}&plataforma={{ filtro_plataforma }}{% endif %}" class="filter-item {% if filtro_estado == 'EN_CURSO' %}active{% endif %}">
+                        <span><i class="check-box {% if filtro_estado == 'EN_CURSO' %}checked{% endif %}">{% if filtro_estado == 'EN_CURSO' %}✓{% endif %}</i> Viendo</span>
+                        <span class="filter-count">{{ count_viendo }}</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="?estado=PENDIENTE{% if filtro_plataforma %}&plataforma={{ filtro_plataforma }}{% endif %}" class="filter-item {% if filtro_estado == 'PENDIENTE' %}active{% endif %}">
+                        <span><i class="check-box {% if filtro_estado == 'PENDIENTE' %}checked{% endif %}">{% if filtro_estado == 'PENDIENTE' %}✓{% endif %}</i> Pendientes</span>
+                        <span class="filter-count">{{ count_pendiente }}</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="?estado=FINALIZADO{% if filtro_plataforma %}&plataforma={{ filtro_plataforma }}{% endif %}" class="filter-item {% if filtro_estado == 'FINALIZADO' %}active{% endif %}">
+                        <span><i class="check-box {% if filtro_estado == 'FINALIZADO' %}checked{% endif %}">{% if filtro_estado == 'FINALIZADO' %}✓{% endif %}</i> Completados</span>
+                        <span class="filter-count">{{ count_completado }}</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Filtro: Plataforma -->
+        <div class="filter-group">
+            <h4>PLATAFORMA</h4>
+            <ul class="filter-list">
+                {% for entry in plataformas_con_conteo %}
+                <li>
+                    <a href="?plataforma={{ entry.plataforma.id }}{% if filtro_estado %}&estado={{ filtro_estado }}{% endif %}"
+                       class="filter-item {% if filtro_plataforma == entry.plataforma.id|stringformat:'s' %}active{% endif %}">
+                        <span>
+                            <i class="check-box {% if filtro_plataforma == entry.plataforma.id|stringformat:'s' %}checked{% endif %}">
+                                {% if filtro_plataforma == entry.plataforma.id|stringformat:'s' %}✓{% endif %}
+                            </i>
+                            {{ entry.plataforma.nombre }}
+                        </span>
+                        <span class="filter-count">{{ entry.count }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Tarjeta Informativa Lateral -->
+        <div class="sidebar-note">
+            <span class="note-icon">🔖</span>
+            <h5>Las buenas historias se quedan contigo.</h5>
+            <p>Mantenlas todas en un solo lugar. {{ total_count }} títulos registrados.</p>
+        </div>
+    </aside>
+
+    <!-- Área Principal del Catálogo -->
+    <div class="library-main">
+        <!-- Barra Superior de Pestañas y Ordenamiento -->
+        <div class="library-toolbar">
+            <div class="type-tabs">
+                <a href="{% url 'catalogo' %}" class="type-tab {% if not filtro_tipo %}active{% endif %}">
+                    Todos <span>{{ total_count }}</span>
+                </a>
+                <a href="?tipo=serie" class="type-tab {% if filtro_tipo == 'serie' %}active{% endif %}">
+                    Series <span>{{ series_count }}</span>
+                </a>
+                <a href="?tipo=pelicula" class="type-tab {% if filtro_tipo == 'pelicula' %}active{% endif %}">
+                    Películas <span>{{ peliculas_count }}</span>
+                </a>
+            </div>
+
+            <form method="get" class="sort-controls">
+                {% if filtro_estado %}<input type="hidden" name="estado" value="{{ filtro_estado }}">{% endif %}
+                {% if filtro_plataforma %}<input type="hidden" name="plataforma" value="{{ filtro_plataforma }}">{% endif %}
+                {% if filtro_tipo %}<input type="hidden" name="tipo" value="{{ filtro_tipo }}">{% endif %}
+
+                <span class="muted-small">Ordenar por</span>
+                <select name="orden" class="filter-dropdown" onchange="this.form.submit()">
+                    <option value="recientes" {% if orden_actual == 'recientes' %}selected{% endif %}>Agregados recientemente</option>
+                    <option value="progreso" {% if orden_actual == 'progreso' %}selected{% endif %}>Progreso (%)</option>
+                    <option value="titulo" {% if orden_actual == 'titulo' %}selected{% endif %}>Alfabético (A-Z)</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Cuadrícula de Tarjetas -->
+        <div class="library-grid">
+            {% for item in items %}
+                {% with progreso=item.obtener_progreso_global %}
+                <article class="lib-card js-open-modal"
+                         data-id="{{ item.id }}"
+                         data-tipo="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}"
+                         data-action-url="{% url 'actualizar_progreso' %}"
+                         data-title="{{ item.titulo }}"
+                         data-meta="{% if item.total_temporadas %}Serie · {{ item.total_temporadas }} temp.{% else %}Película · {{ item.duracion_total }} min{% endif %}"
+                         data-platform="{{ item.plataforma.nombre }}"
+                         data-status="{{ item.estado_actual }}"
+                         data-percent="{{ progreso }}"
+                         {% if item.fecha_limite_visualizacion %}data-expiry="Vence el {{ item.fecha_limite_visualizacion|date:'d/m/Y' }}"{% endif %}>
+                    
+                    <div class="lib-poster"
+                        {% if item.poster_url %}
+                        style="background: linear-gradient(to bottom, rgba(13, 15, 19, 0.35), rgba(13, 15, 19, 0.85)), url('{{ item.poster_url }}') center/cover no-repeat;"
+                        {% endif %}>
+                        <div class="poster-top-badges">
+                            <span class="rating-pill">
+                                {% if item.total_temporadas %}📺 Serie{% else %}🎬 Película{% endif %}
+                            </span>
+                            <span class="platform-badge">{{ item.plataforma.nombre }}</span>
+                        </div>
+
+                        {% if not item.poster_url %}
+                            <span class="poster-center-initials">{{ item.titulo|slice:":2"|upper }}</span>
+                        {% endif %}
+
+                        {% if item.estado_actual == 'EN_CURSO' %}
+                            <span class="status-pill pill-watching">• Viendo</span>
+                        {% elif item.estado_actual == 'FINALIZADO' %}
+                            <span class="status-pill pill-completed">✓ Completado</span>
+                        {% elif item.estado_actual == 'EXPIRADO' %}
+                            <span class="status-pill pill-expired">✕ Expirado</span>
+                        {% else %}
+                            <span class="status-pill pill-watchlist">❐ Pendiente</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="lib-body">
+                        <h3>{{ item.titulo }}</h3>
+                        <p class="lib-meta">
+                            {% if item.total_temporadas %}
+                                Serie · {{ item.total_temporadas }} temporada(s)
+                            {% else %}
+                                Película · {{ item.duracion_total }} min
+                            {% endif %}
+                        </p>
+                        <div class="lib-progress-row">
+                            <span>
+                                {% if item.total_temporadas %}
+                                    {% with sig=item.obtener_episodio_siguiente %}
+                                        {% if sig %}Sig: T{{ sig.temporada.numero_temporada }}E{{ sig.numero_episodio }}{% else %}Al día{% endif %}
+                                    {% endwith %}
+                                {% else %}
+                                    {{ item.minutos_vistos }} / {{ item.duracion_total }} min
+                                {% endif %}
+                            </span>
+                            <span>{{ progreso }}%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill {% if item.estado_actual == 'FINALIZADO' %}fill-green{% endif %}"
+                                 style="width: {{ progreso }}%;"></div>
+                        </div>
+                    </div>
+                </article>
+                {% endwith %}
+            {% empty %}
+                <p class="empty-state">No se encontraron títulos con los filtros seleccionados.</p>
+            {% endfor %}
+        </div>
+
+        <div class="pagination-bar">
+            <span class="muted-small">Mostrando {{ items|length }} de {{ total_count }} títulos</span>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Agregar nuevo título -->
+<div id="addMediaModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box" style="max-width: 540px;">
+        <div class="modal-header">
+            <div>
+                <h2>Agregar a mi biblioteca</h2>
+                <p class="modal-meta">Busca en TMDB para importar póster, duración y plataforma automáticamente.</p>
+            </div>
+            <button type="button" id="closeAddModalBtn" class="modal-close">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Buscador automático TMDB + Movie of the Night -->
+            <div class="form-group">
+                <label for="tmdbSearchInput">Buscar película o serie (TMDB)</label>
+                <input type="text" id="tmdbSearchInput" class="modal-input"
+                       placeholder="Escribe al menos 2 letras (ej. Severance, Dune)..." autocomplete="off">
+            </div>
+
+            <div id="tmdbResultsList" class="tmdb-results-list"></div>
+
+            <!-- Formulario oculto que dispara la importación completa -->
+            <form id="importTmdbForm" method="post" action="{% url 'importar_titulo_api' %}" style="display: none;">
+                {% csrf_token %}
+                <input type="hidden" name="tmdb_id" id="importTmdbId">
+                <input type="hidden" name="tipo" id="importTmdbTipo">
+            </form>
+
+            <details class="manual-fallback">
+                <summary>O registrar título manualmente</summary>
+                <form method="post" action="{% url 'crear_contenido' %}" style="margin-top: 0.85rem;">
+                    {% csrf_token %}
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="id_tipo">Tipo</label>
+                            <select id="id_tipo" name="tipo" class="modal-input">
+                                <option value="pelicula">Película</option>
+                                <option value="serie">Serie</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="id_plataforma">Plataforma</label>
+                            <select id="id_plataforma" name="plataforma_id" class="modal-input" required>
+                                {% for entry in plataformas_con_conteo %}
+                                    <option value="{{ entry.plataforma.id }}">{{ entry.plataforma.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_titulo">Título</label>
+                        <input type="text" id="id_titulo" name="titulo" class="modal-input" required>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="id_duracion">Duración total (min)</label>
+                            <input type="number" id="id_duracion" name="duracion_total" class="modal-input" min="1" value="120" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="id_fecha_limite">Fecha límite (opcional)</label>
+                            <input type="date" id="id_fecha_limite" name="fecha_limite" class="modal-input">
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="margin-top: 0.75rem;">
+                        <button type="submit" class="btn-secondary-dark">Guardar manual</button>
+                    </div>
+                </form>
+            </details>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const addModal = document.getElementById('addMediaModal');
+    const openBtn = document.getElementById('openAddModalBtn');
+    const closeBtn = document.getElementById('closeAddModalBtn');
+    const searchInput = document.getElementById('tmdbSearchInput');
+    const resultsList = document.getElementById('tmdbResultsList');
+    const importForm = document.getElementById('importTmdbForm');
+    const importIdInput = document.getElementById('importTmdbId');
+    const importTipoInput = document.getElementById('importTmdbTipo');
+
+    if (openBtn && addModal) {
+        openBtn.addEventListener('click', () => {
+            addModal.classList.add('open');
+            searchInput.focus();
+        });
+        closeBtn.addEventListener('click', () => addModal.classList.remove('open'));
+        addModal.addEventListener('click', (e) => {
+            if (e.target === addModal) addModal.classList.remove('open');
+        });
+    }
+
+    let debounceTimer;
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const query = searchInput.value.trim();
+        if (query.length < 2) {
+            resultsList.innerHTML = '';
+            return;
+        }
+
+        debounceTimer = setTimeout(async () => {
+            resultsList.innerHTML = '<p class="muted-small">Buscando en TMDB...</p>';
+            try {
+                const res = await fetch(`{% url 'buscar_tmdb_api' %}?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (!data.resultados || data.resultados.length === 0) {
+                    resultsList.innerHTML = '<p class="muted-small">Sin resultados en TMDB.</p>';
+                    return;
+                }
+
+                resultsList.innerHTML = data.resultados.map(item => `
+                    <div class="tmdb-result-item">
+                        <div class="tmdb-result-info">
+                            <strong>${item.titulo}</strong>
+                            <span>${item.tipo === 'serie' ? 'Serie' : 'Película'} · ${item.fecha_estreno.slice(0, 4) || 'N/A'}</span>
+                        </div>
+                        <button type="button" class="btn-primary-orange btn-sm"
+                                data-tmdb-id="${item.tmdb_id}" data-tipo="${item.tipo}">
+                            + Importar
+                        </button>
+                    </div>
+                `).join('');
+
+                resultsList.querySelectorAll('button[data-tmdb-id]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        btn.disabled = true;
+                        btn.textContent = 'Importando...';
+                        importIdInput.value = btn.dataset.tmdbId;
+                        importTipoInput.value = btn.dataset.tipo;
+                        importForm.submit();
+                    });
+                });
+            } catch (err) {
+                resultsList.innerHTML = '<p class="muted-small">Error al conectar con TMDB.</p>';
+            }
+        }, 350);
+    });
+});
+</script>
+{% endblock %}
