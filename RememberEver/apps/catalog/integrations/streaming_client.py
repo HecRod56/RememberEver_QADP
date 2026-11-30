@@ -1,6 +1,10 @@
+import logging
 from datetime import datetime, timezone
 import requests
 from django.conf import settings
+
+
+logger = logging.getLogger(__name__)
 
 
 class StreamingClientError(Exception):
@@ -60,11 +64,21 @@ class MovieOfTheNightClient:
 
             vistos.add(nombre_servicio)
             expires_ts = opcion.get("expiresOn")
-            fecha_limite = (
-                datetime.fromtimestamp(expires_ts, tz=timezone.utc).date()
-                if expires_ts
-                else None
-            )
+            fecha_limite = None
+            if expires_ts:
+                try:
+                    # The API may provide Unix timestamps in seconds or milliseconds.
+                    if abs(expires_ts) >= 100_000_000_000:
+                        expires_ts /= 1000
+                    fecha_limite = datetime.fromtimestamp(
+                        expires_ts, tz=timezone.utc
+                    ).date()
+                except (TypeError, ValueError, OSError, OverflowError):
+                    logger.warning(
+                        "Fecha de expiración inválida para %s: %r",
+                        nombre_servicio,
+                        expires_ts,
+                    )
 
             resultados.append({
                 "plataforma_nombre": nombre_servicio,

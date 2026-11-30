@@ -79,6 +79,31 @@ class IntegracionAPIsCatalogoTests(TestCase):
         self.assertEqual(opciones[0]["plataforma_nombre"], "Max")
         self.assertEqual(opciones[0]["fecha_limite_visualizacion"], fecha_expira.date())
 
+    @patch("apps.catalog.integrations.streaming_client.requests.get")
+    def test_movie_of_the_night_convierte_expiracion_en_milisegundos(self, mock_get):
+        fecha_expira = datetime(2026, 12, 31, tzinfo=dt_timezone.utc)
+        timestamp_expira_ms = int(fecha_expira.timestamp() * 1000)
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "streamingOptions": {
+                "mx": [
+                    {
+                        "type": "subscription",
+                        "service": {"name": "Max"},
+                        "expiresOn": timestamp_expira_ms,
+                    }
+                ]
+            }
+        }
+        mock_get.return_value = mock_response
+
+        opciones = MovieOfTheNightClient(api_key="fake_rapid", country="mx").obtener_disponibilidad(
+            693134, "pelicula"
+        )
+
+        self.assertEqual(opciones[0]["fecha_limite_visualizacion"], fecha_expira.date())
+
     @patch.object(MovieOfTheNightClient, "obtener_disponibilidad")
     @patch.object(TMDBClient, "obtener_detalle_pelicula")
     def test_importador_crea_pelicula_plataforma_y_dispara_observer(
