@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Watchlist — Gestor de Catálogo{% endblock %}</title>
+    <script>
+        const savedTheme = localStorage.getItem('rememberever-theme');
+        document.documentElement.dataset.theme =
+            savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -27,6 +32,9 @@
         </div>
 
         <div class="nav-right">
+            <button type="button" class="icon-btn theme-toggle" id="themeToggle"
+                    aria-label="Cambiar a modo claro" aria-pressed="false"
+                    title="Cambiar a modo claro">☼</button>
             {% if request.user.is_authenticated %}
             <div class="search-box">
                 <span class="search-icon">🔍</span>
@@ -198,6 +206,28 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const themeToggle = document.getElementById('themeToggle');
+    const updateThemeToggle = () => {
+        const isLight = document.documentElement.dataset.theme === 'light';
+        themeToggle.textContent = isLight ? '☾' : '☼';
+        themeToggle.setAttribute('aria-label', isLight
+            ? 'Cambiar a modo oscuro'
+            : 'Cambiar a modo claro');
+        themeToggle.setAttribute('title', isLight
+            ? 'Cambiar a modo oscuro'
+            : 'Cambiar a modo claro');
+        themeToggle.setAttribute('aria-pressed', String(isLight));
+    };
+
+    updateThemeToggle();
+    themeToggle.addEventListener('click', () => {
+        const nextTheme =
+            document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = nextTheme;
+        localStorage.setItem('rememberever-theme', nextTheme);
+        updateThemeToggle();
+    });
+
     const freeTimeModal = document.getElementById('freeTimeModal');
     const openButton = document.getElementById('openFreeTimeModalBtn');
     const closeButton = document.getElementById('closeFreeTimeModalBtn');
