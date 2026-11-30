@@ -4,7 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from apps.catalog.models import EstadoChoices, Pelicula, Serie
-from apps.subscriptions.models import Suscripcion
+from apps.subscriptions.forms import CrearSuscripcionForm
+from apps.subscriptions.models import Plataforma, Suscripcion
 from apps.subscriptions.services import AnalizadorSuscripcionesService
 
 PALETA_PLATAFORMAS = [
@@ -99,6 +100,7 @@ def suscripciones(request):
 
     context = {
         "filas": filas,
+        "plataformas_disponibles": Plataforma.objects.order_by("nombre"),
         "total_servicios": len(filas),
         "total_horas": total_horas,
         "total_titulos_pendientes": len(pendientes),
@@ -109,6 +111,37 @@ def suscripciones(request):
         "sugerencias_texto": sugerencias_texto,
     }
     return render(request, "subscriptions/suscripciones.html", context)
+
+
+@login_required
+@require_POST
+def crear_suscripcion(request):
+    form = CrearSuscripcionForm(request.POST)
+    if not form.is_valid():
+        errores = " ".join(
+            error
+            for errores_campo in form.errors.values()
+            for error in errores_campo
+        )
+        messages.error(request, f"No se pudo guardar la suscripción: {errores}")
+        return redirect("suscripciones")
+
+    datos = form.cleaned_data
+    suscripcion, creada = Suscripcion.objects.update_or_create(
+        usuario=request.user,
+        plataforma=datos["plataforma_id"],
+        defaults={
+            "costo_mensual": datos["costo_mensual"],
+            "fecha_cierre_facturacion": datos["fecha_cierre_facturacion"],
+            "activa": datos["activa"],
+        },
+    )
+    accion = "registrada" if creada else "actualizada"
+    messages.success(
+        request,
+        f"Suscripción a {suscripcion.plataforma.nombre} {accion}.",
+    )
+    return redirect("suscripciones")
 
 
 @login_required

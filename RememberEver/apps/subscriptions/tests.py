@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 from apps.catalog.models import Pelicula, RegistroVisualizacion
 from apps.subscriptions.models import Plataforma, Suscripcion
@@ -57,3 +58,67 @@ class AnalizadorSuscripcionesTests(TestCase):
             [self.sub_hulu], []
         )
         self.assertTrue(any("pausar Hulu" in s for s in sugerencias))
+
+
+class CrearSuscripcionTests(TestCase):
+    def setUp(self):
+        self.user = Usuario.objects.create_user(
+            username="create_sub_user",
+            email="create_sub@test.com",
+            password="Password123!",
+        )
+        self.plataforma = Plataforma.objects.create(nombre="Netflix")
+        self.client.force_login(self.user)
+
+    def test_suscripciones_view_incluye_plataformas_disponibles(self):
+        response = self.client.get(reverse("suscripciones"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["plataformas_disponibles"]),
+            [self.plataforma],
+        )
+
+    def test_crear_suscripcion_actualiza_por_plataforma_y_respeta_checkbox(self):
+        suscripcion = Suscripcion.objects.create(
+            usuario=self.user,
+            plataforma=self.plataforma,
+            costo_mensual=Decimal("100.00"),
+            fecha_cierre_facturacion=timezone.localdate(),
+            activa=True,
+        )
+        fecha_cierre = timezone.localdate() + timedelta(days=20)
+
+        response = self.client.post(
+            reverse("crear_suscripcion"),
+            {
+                "plataforma_id": self.plataforma.pk,
+                "costo_mensual": "250.50",
+                "fecha_cierre_facturacion": fecha_cierre.isoformat(),
+            },
+        )
+
+        self.assertRedirects(response, reverse("suscripciones"))
+        self.assertEqual(
+            Suscripcion.objects.filter(usuario=self.user).count(),
+            1,
+        )
+        suscripcion.refresh_from_db()
+        self.assertEqual(suscripcion.costo_mensual, Decimal("250.50"))
+        self.assertEqual(suscripcion.fecha_cierre_facturacion, fecha_cierre)
+        self.assertFalse(suscripcion.activa)
+
+        response = self.client.post(
+            reverse("crear_suscripcion"),
+            {
+                "plataforma_id": self.plataforma.pk,
+                "costo_mensual": "250.50",
+                "fecha_cierre_facturacion": fecha_cierre.isoformat(),
+                "activa": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("suscripciones"))
+        self.assertEqual(Suscripcion.objects.filter(usuario=self.user).count(), 1)
+        suscripcion.refresh_from_db()
+        self.assertTrue(suscripcion.activa)

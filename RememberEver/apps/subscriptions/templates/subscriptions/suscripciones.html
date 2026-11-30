@@ -16,6 +16,9 @@
         <p>Descubre dónde está concentrada tu lista y conserva solo los servicios que realmente aprovechas.</p>
     </div>
     <div class="insights-meta-controls">
+        <button type="button" id="openSubscriptionModalBtn" class="btn-primary-orange">
+            + Agregar suscripción
+        </button>
         <div class="data-badge-row">
             <span class="pill-tag">ANÁLISIS EN VIVO</span>
             <span class="muted-small">{{ total_servicios }} servicios comparados</span>
@@ -220,4 +223,78 @@
         <span>ahorro mensual potencial</span>
     </div>
 </section>
+
+<div id="addSubscriptionModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subscriptionModalTitle">
+        <div class="modal-header">
+            <div>
+                <h2 id="subscriptionModalTitle">Agregar suscripción</h2>
+                <p class="modal-meta">Registra el costo y la fecha de cierre de facturación.</p>
+            </div>
+            <button type="button" id="closeSubscriptionModalBtn" class="modal-close" aria-label="Cerrar">
+                ✕
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'crear_suscripcion' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="subscriptionPlatform">Plataforma</label>
+                <select id="subscriptionPlatform" name="plataforma_id" class="modal-input" required>
+                    {% for plataforma in plataformas_disponibles %}
+                        <option value="{{ plataforma.id }}">{{ plataforma.nombre }}</option>
+                    {% empty %}
+                        <option value="" disabled>No hay plataformas disponibles</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="subscriptionCost">Costo mensual</label>
+                <input type="number" id="subscriptionCost" name="costo_mensual"
+                       class="modal-input" min="0" step="0.01" required>
+            </div>
+            <div class="form-group">
+                <label for="subscriptionBillingDate">Fecha de cierre de facturación</label>
+                <input type="date" id="subscriptionBillingDate" name="fecha_cierre_facturacion"
+                       class="modal-input" required>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="activa" value="on" checked>
+                    Suscripción activa
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelSubscriptionModalBtn" class="btn-secondary-dark">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn-primary-orange">Guardar suscripción</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('addSubscriptionModal');
+    const openButton = document.getElementById('openSubscriptionModalBtn');
+    const closeButton = document.getElementById('closeSubscriptionModalBtn');
+    const cancelButton = document.getElementById('cancelSubscriptionModalBtn');
+
+    const closeModal = () => {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+    };
+
+    openButton.addEventListener('click', () => {
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    });
+    closeButton.addEventListener('click', closeModal);
+    cancelButton.addEventListener('click', closeModal);
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+    });
+});
+</script>
 {% endblock %}
