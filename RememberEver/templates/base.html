@@ -31,6 +31,16 @@
                 <kbd>⌘K</kbd>
             </div>
             <button class="icon-btn" title="Notificaciones">🔔</button>
+            {% if request.user.is_authenticated %}
+            <button type="button" class="user-profile" id="openFreeTimeModalBtn"
+                    aria-haspopup="dialog" aria-controls="freeTimeModal">
+                <span class="avatar">HM</span>
+                <span class="user-info">
+                    <span class="user-name">Mi Espacio</span>
+                    <span class="user-sub">{{ request.user.tiempo_libre_semanal }} min libres/semana</span>
+                </span>
+            </button>
+            {% else %}
             <div class="user-profile">
                 <div class="avatar">HM</div>
                 <div class="user-info">
@@ -38,6 +48,7 @@
                     <span class="user-sub">Catálogo personal</span>
                 </div>
             </div>
+            {% endif %}
         </div>
     </header>
 
@@ -89,6 +100,22 @@
                 </select>
             </div>
 
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="mPlatformSelect">Plataforma</label>
+                    <select id="mPlatformSelect" name="plataforma_id" class="modal-input">
+                        {% for plataforma in plataformas_disponibles %}
+                            <option value="{{ plataforma.id }}">{{ plataforma.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="mExpiryDate">Fecha límite de visualización</label>
+                    <input type="date" id="mExpiryDate" name="fecha_limite_visualizacion"
+                           class="modal-input">
+                </div>
+            </div>
+
             <!-- Registro de minutos vistos en esta sesión -->
             <div class="form-row-2">
                 <div class="form-group">
@@ -124,11 +151,73 @@
             </button>
         </div>
         </form>
+        <form id="deleteContentForm" method="post" action="{% url 'eliminar_contenido' %}"
+              onsubmit="return confirm('¿Eliminar este título de tu biblioteca?');">
+            {% csrf_token %}
+            <input type="hidden" id="deleteContentId" name="contenido_id">
+            <input type="hidden" id="deleteContentType" name="tipo_contenido">
+            <div class="modal-footer">
+                <button type="submit" class="btn-secondary-red">Eliminar título</button>
+            </div>
+        </form>
     </div>
 </div>
 
+{% if request.user.is_authenticated %}
+<div id="freeTimeModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="freeTimeModalTitle">
+        <div class="modal-header">
+            <div>
+                <h2 id="freeTimeModalTitle">Tiempo libre semanal</h2>
+                <p class="modal-meta">Indica cuántos minutos tienes disponibles cada semana.</p>
+            </div>
+            <button type="button" id="closeFreeTimeModalBtn" class="modal-close" aria-label="Cerrar">
+                ✕
+            </button>
+        </div>
+        <form method="post" action="{% url 'actualizar_tiempo_libre' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <div class="form-group">
+                <label for="weeklyFreeTimeInput">Minutos por semana</label>
+                <input type="number" id="weeklyFreeTimeInput" name="tiempo_libre_semanal"
+                       class="modal-input" min="0" step="1"
+                       value="{{ request.user.tiempo_libre_semanal }}" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelFreeTimeModalBtn" class="btn-secondary-dark">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn-primary-orange">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const freeTimeModal = document.getElementById('freeTimeModal');
+    const openButton = document.getElementById('openFreeTimeModalBtn');
+    const closeButton = document.getElementById('closeFreeTimeModalBtn');
+    const cancelButton = document.getElementById('cancelFreeTimeModalBtn');
+
+    if (freeTimeModal && openButton) {
+        const closeModal = () => {
+            freeTimeModal.classList.remove('open');
+            freeTimeModal.setAttribute('aria-hidden', 'true');
+        };
+        openButton.addEventListener('click', () => {
+            freeTimeModal.classList.add('open');
+            freeTimeModal.setAttribute('aria-hidden', 'false');
+        });
+        closeButton.addEventListener('click', closeModal);
+        cancelButton.addEventListener('click', closeModal);
+        freeTimeModal.addEventListener('click', (event) => {
+            if (event.target === freeTimeModal) closeModal();
+        });
+    }
+
     const modal = document.getElementById('mediaModal');
     const closeBtn = document.getElementById('closeModalBtn');
     const cancelBtn = document.getElementById('cancelModalBtn');
@@ -137,9 +226,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const mTitle = document.getElementById('mTitle');
     const mMeta = document.getElementById('mMeta');
     const mPlatform = document.getElementById('mPlatform');
+    const mPlatformSelect = document.getElementById('mPlatformSelect');
+    const mExpiryDate = document.getElementById('mExpiryDate');
     const mExpiry = document.getElementById('mExpiry');
     const mStatus = document.getElementById('mStatus');
     const progressForm = document.getElementById('progressForm');
+    const deleteContentId = document.getElementById('deleteContentId');
+    const deleteContentType = document.getElementById('deleteContentType');
+    const deleteContentButton = document.querySelector('#deleteContentForm button[type="submit"]');
     const mContentId = document.getElementById('mContentId');
     const mContentType = document.getElementById('mContentType');
     const mProgressLabel = document.getElementById('mProgressLabel');
@@ -157,12 +251,18 @@ document.addEventListener('DOMContentLoaded', () => {
             mTitle.textContent = card.dataset.title || 'Sin título';
             mMeta.textContent = card.dataset.meta || '';
             mPlatform.textContent = card.dataset.platform || 'Streaming';
+            mPlatformSelect.value = card.dataset.platformId || '';
+            mExpiryDate.value = card.dataset.expiryDate || '';
             mStatus.value = card.dataset.status || 'PENDIENTE';
             mContentId.value = card.dataset.id || '';
             mContentType.value = card.dataset.tipo || '';
             progressForm.action = card.dataset.actionUrl || progressForm.action;
-            saveBtn.disabled = !mContentId.value
-                || !['pelicula', 'serie'].includes(mContentType.value);
+            deleteContentId.value = mContentId.value;
+            deleteContentType.value = mContentType.value;
+            const contenidoValido = !!mContentId.value
+                && ['pelicula', 'serie'].includes(mContentType.value);
+            saveBtn.disabled = !contenidoValido;
+            deleteContentButton.disabled = !contenidoValido;
             mProgressInput.value = '0';
             if (mContentType.value === 'serie') {
                 mProgressLabel.textContent = 'Episodios vistos en esta sesión';

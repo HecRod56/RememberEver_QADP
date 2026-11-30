@@ -386,6 +386,31 @@ a {
     border-color: var(--border-strong);
 }
 
+.btn-secondary-red {
+    background-color: transparent;
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 1.1rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.btn-secondary-red:hover {
+    background-color: rgba(248, 113, 113, 0.12);
+}
+
+button.user-profile {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 /* =========================================================
    5. MODAL DE PROGRESO Y FORMULARIOS
    ========================================================= */

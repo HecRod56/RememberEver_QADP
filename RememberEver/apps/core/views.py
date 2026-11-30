@@ -9,6 +9,7 @@ from apps.catalog.patterns.strategy import (
     EstrategiaPorTiempoDisponible,
 )
 from apps.catalog.services import CatalogoService, EstadisticasService
+from apps.subscriptions.models import Plataforma
 
 
 @login_required
@@ -55,6 +56,7 @@ def dashboard(request):
         "count_en_lista": len(en_lista),
         "horas_mes": horas_mes,
         "priorizados": priorizados,
+        "plataformas_disponibles": Plataforma.objects.order_by("nombre"),
         "estrategia_actual": criterio,
         "notificaciones_no_leidas": notificaciones_no_leidas,
     }

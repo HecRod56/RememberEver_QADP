@@ -146,6 +146,63 @@ def crear_suscripcion(request):
 
 @login_required
 @require_POST
+def editar_suscripcion(request, suscripcion_id):
+    suscripcion = get_object_or_404(
+        Suscripcion,
+        id=suscripcion_id,
+        usuario=request.user,
+    )
+    form = CrearSuscripcionForm(request.POST)
+    if not form.is_valid():
+        errores = " ".join(
+            error
+            for errores_campo in form.errors.values()
+            for error in errores_campo
+        )
+        messages.error(request, f"No se pudo actualizar la suscripción: {errores}")
+        return redirect("suscripciones")
+
+    datos = form.cleaned_data
+    plataforma = datos["plataforma_id"]
+    existe_duplicada = Suscripcion.objects.filter(
+        usuario=request.user,
+        plataforma=plataforma,
+    ).exclude(pk=suscripcion.pk).exists()
+    if existe_duplicada:
+        messages.error(
+            request,
+            f"Ya existe una suscripción a {plataforma.nombre}.",
+        )
+        return redirect("suscripciones")
+
+    suscripcion.plataforma = plataforma
+    suscripcion.costo_mensual = datos["costo_mensual"]
+    suscripcion.fecha_cierre_facturacion = datos["fecha_cierre_facturacion"]
+    suscripcion.activa = datos["activa"]
+    suscripcion.save()
+    messages.success(
+        request,
+        f"Suscripción a {suscripcion.plataforma.nombre} actualizada.",
+    )
+    return redirect("suscripciones")
+
+
+@login_required
+@require_POST
+def eliminar_suscripcion(request, suscripcion_id):
+    suscripcion = get_object_or_404(
+        Suscripcion,
+        id=suscripcion_id,
+        usuario=request.user,
+    )
+    nombre_plataforma = suscripcion.plataforma.nombre
+    suscripcion.delete()
+    messages.success(request, f"Suscripción a {nombre_plataforma} eliminada.")
+    return redirect("suscripciones")
+
+
+@login_required
+@require_POST
 def alternar_suscripcion(request, suscripcion_id):
     sub = get_object_or_404(Suscripcion, id=suscripcion_id, usuario=request.user)
     if sub.activa:

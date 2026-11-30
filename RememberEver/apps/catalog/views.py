@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 from apps.catalog.models import EstadoChoices, Pelicula, Serie
 from apps.catalog.patterns.state import TransicionEstadoInvalidaError
@@ -22,6 +23,20 @@ def actualizar_progreso(request):
     modelo = Pelicula if tipo == "pelicula" else Serie
     contenido = get_object_or_404(modelo, id=contenido_id, usuario=request.user)
 
+    cambios_metadata = {}
+    if "plataforma_id" in request.POST:
+        cambios_metadata["plataforma"] = get_object_or_404(
+            Plataforma,
+            id=request.POST.get("plataforma_id"),
+        )
+    if "fecha_limite_visualizacion" in request.POST:
+        valor_fecha = request.POST.get("fecha_limite_visualizacion", "").strip()
+        fecha_limite = parse_date(valor_fecha) if valor_fecha else None
+        if valor_fecha and fecha_limite is None:
+            messages.error(request, "La fecha límite de visualización no es válida.")
+            return redirect(request.META.get("HTTP_REFERER", "dashboard"))
+        cambios_metadata["fecha_limite_visualizacion"] = fecha_limite
+
     try:
         # Ejecución polimórfica mediante el Patrón State
         if episodios_avance > 0:
@@ -39,11 +54,38 @@ def actualizar_progreso(request):
         elif nuevo_estado == EstadoChoices.PENDIENTE:
             contenido.cambiar_estado(EstadoChoices.PENDIENTE)
 
+        if cambios_metadata:
+            for campo, valor in cambios_metadata.items():
+                setattr(contenido, campo, valor)
+            contenido.save(update_fields=list(cambios_metadata))
+
         messages.success(request, f"Progreso de '{contenido.titulo}' actualizado.")
     except (TransicionEstadoInvalidaError, ValueError) as exc:
         messages.error(request, str(exc))
 
     return redirect(request.META.get("HTTP_REFERER", "dashboard"))
+
+
+@login_required
+@require_POST
+def eliminar_contenido(request):
+    modelos = {"pelicula": Pelicula, "serie": Serie}
+    tipo = request.POST.get("tipo_contenido")
+    modelo = modelos.get(tipo)
+    if modelo is None:
+        messages.error(request, "El tipo de contenido no es válido.")
+        return redirect("catalogo")
+
+    contenido = get_object_or_404(
+        modelo,
+        id=request.POST.get("contenido_id"),
+        usuario=request.user,
+    )
+    titulo = contenido.titulo
+    contenido.delete()
+    messages.success(request, f"'{titulo}' se eliminó de tu biblioteca.")
+    return redirect("catalogo")
+
 
 @login_required
 def catalogo(request):
@@ -94,6 +136,7 @@ def catalogo(request):
 
     context = {
         "items": items,
+        "plataformas_disponibles": Plataforma.objects.order_by("nombre"),
         "total_count": total_count,
         "series_count": series_count,
         "peliculas_count": peliculas_count,

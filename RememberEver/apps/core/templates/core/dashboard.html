@@ -53,9 +53,11 @@
                      data-id="{{ item.id }}"
                      data-tipo="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}"
                      data-action-url="{% url 'actualizar_progreso' %}"
+                     data-platform-id="{{ item.plataforma_id }}"
                      data-title="{{ item.titulo }}"
                      data-meta="{% if item.total_temporadas %}Serie · {{ item.total_temporadas }} temp.{% else %}Película · {{ item.duracion_total }} min{% endif %}"
                      data-platform="{{ item.plataforma.nombre }}"
+                     data-expiry-date="{{ item.fecha_limite_visualizacion|date:'Y-m-d' }}"
                      data-status="{{ item.estado_actual }}"
                      data-percent="{{ progreso }}"
                      {% if item.fecha_limite_visualizacion %}data-expiry="Vence el {{ item.fecha_limite_visualizacion|date:'d/m/Y' }}"{% endif %}>
@@ -149,9 +151,11 @@
                      data-id="{{ item.id }}"
                      data-tipo="{% if item.total_temporadas %}serie{% else %}pelicula{% endif %}"
                      data-action-url="{% url 'actualizar_progreso' %}"
+                     data-platform-id="{{ item.plataforma_id }}"
                      data-title="{{ item.titulo }}"
                      data-meta="{% if item.total_temporadas %}Serie{% else %}Película{% endif %} · {{ item.duracion_total }} min"
                      data-platform="{{ item.plataforma.nombre }}"
+                     data-expiry-date="{{ item.fecha_limite_visualizacion|date:'Y-m-d' }}"
                      data-status="{{ item.estado_actual }}"
                      data-percent="{{ progreso }}"
                      {% if item.fecha_limite_visualizacion %}data-expiry="Vence el {{ item.fecha_limite_visualizacion|date:'d/m/Y' }}"{% endif %}>

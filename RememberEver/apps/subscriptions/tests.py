@@ -122,3 +122,73 @@ class CrearSuscripcionTests(TestCase):
         self.assertEqual(Suscripcion.objects.filter(usuario=self.user).count(), 1)
         suscripcion.refresh_from_db()
         self.assertTrue(suscripcion.activa)
+
+    def test_editar_y_eliminar_suscripcion_del_usuario(self):
+        suscripcion = Suscripcion.objects.create(
+            usuario=self.user,
+            plataforma=self.plataforma,
+            costo_mensual=Decimal("100.00"),
+            fecha_cierre_facturacion=timezone.localdate(),
+            activa=False,
+        )
+        nueva_fecha = timezone.localdate() + timedelta(days=12)
+
+        response = self.client.post(
+            reverse("editar_suscripcion", args=[suscripcion.pk]),
+            {
+                "plataforma_id": self.plataforma.pk,
+                "costo_mensual": "175.00",
+                "fecha_cierre_facturacion": nueva_fecha.isoformat(),
+                "activa": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("suscripciones"))
+        suscripcion.refresh_from_db()
+        self.assertEqual(suscripcion.costo_mensual, Decimal("175.00"))
+        self.assertEqual(suscripcion.fecha_cierre_facturacion, nueva_fecha)
+        self.assertTrue(suscripcion.activa)
+
+        response = self.client.post(
+            reverse("eliminar_suscripcion", args=[suscripcion.pk])
+        )
+
+        self.assertRedirects(response, reverse("suscripciones"))
+        self.assertFalse(Suscripcion.objects.filter(pk=suscripcion.pk).exists())
+
+    def test_acciones_de_suscripcion_estan_limitadas_al_usuario(self):
+        otro_usuario = Usuario.objects.create_user(
+            username="other_sub_user",
+            email="other-sub@test.com",
+            password="Password123!",
+        )
+        suscripcion_ajena = Suscripcion.objects.create(
+            usuario=otro_usuario,
+            plataforma=self.plataforma,
+            costo_mensual=Decimal("100.00"),
+            fecha_cierre_facturacion=timezone.localdate(),
+        )
+
+        response = self.client.post(
+            reverse("eliminar_suscripcion", args=[suscripcion_ajena.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Suscripcion.objects.filter(pk=suscripcion_ajena.pk).exists())
+
+    def test_modal_editar_muestra_costo_y_fecha_actuales(self):
+        fecha_cierre = timezone.localdate() + timedelta(days=14)
+        Suscripcion.objects.create(
+            usuario=self.user,
+            plataforma=self.plataforma,
+            costo_mensual=Decimal("145.50"),
+            fecha_cierre_facturacion=fecha_cierre,
+        )
+
+        response = self.client.get(reverse("suscripciones"))
+
+        self.assertContains(response, 'data-cost="145.50"')
+        self.assertContains(
+            response,
+            f'data-billing-date="{fecha_cierre:%Y-%m-%d}"',
+        )

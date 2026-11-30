@@ -115,6 +115,7 @@
                         <th>COSTO MENSUAL</th>
                         <th>PUNTAJE DE VALOR ↓</th>
                         <th>SUGERENCIA</th>
+                        <th>ACCIONES</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -155,10 +156,26 @@
                                 {% endif %}
                             </form>
                         </td>
+                        <td>
+                            <button type="button" class="btn-secondary-dark js-edit-subscription"
+                                    data-edit-url="{% url 'editar_suscripcion' fila.suscripcion.id %}"
+                                    data-platform-id="{{ fila.suscripcion.plataforma_id }}"
+                                    data-cost="{{ fila.suscripcion.costo_mensual }}"
+                                    data-billing-date="{{ fila.suscripcion.fecha_cierre_facturacion|date:'Y-m-d' }}"
+                                    data-active="{{ fila.suscripcion.activa|yesno:'true,false' }}">
+                                Editar
+                            </button>
+                            <form method="post"
+                                  action="{% url 'eliminar_suscripcion' fila.suscripcion.id %}"
+                                  onsubmit="return confirm('¿Eliminar esta suscripción?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-secondary-red">Eliminar</button>
+                            </form>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="muted-small" style="text-align:center; padding: 2rem;">
+                        <td colspan="6" class="muted-small" style="text-align:center; padding: 2rem;">
                             Aún no has registrado suscripciones.
                         </td>
                     </tr>
@@ -236,7 +253,7 @@
             </button>
         </div>
 
-        <form method="post" action="{% url 'crear_suscripcion' %}">
+        <form id="subscriptionForm" method="post" action="{% url 'crear_suscripcion' %}">
             {% csrf_token %}
             <div class="form-group">
                 <label for="subscriptionPlatform">Plataforma</label>
@@ -260,7 +277,7 @@
             </div>
             <div class="form-group">
                 <label>
-                    <input type="checkbox" name="activa" value="on" checked>
+                    <input type="checkbox" id="subscriptionActive" name="activa" value="on" checked>
                     Suscripción activa
                 </label>
             </div>
@@ -268,7 +285,7 @@
                 <button type="button" id="cancelSubscriptionModalBtn" class="btn-secondary-dark">
                     Cancelar
                 </button>
-                <button type="submit" class="btn-primary-orange">Guardar suscripción</button>
+                <button type="submit" id="subscriptionSubmitBtn" class="btn-primary-orange">Guardar suscripción</button>
             </div>
         </form>
     </div>
@@ -280,6 +297,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const openButton = document.getElementById('openSubscriptionModalBtn');
     const closeButton = document.getElementById('closeSubscriptionModalBtn');
     const cancelButton = document.getElementById('cancelSubscriptionModalBtn');
+    const form = document.getElementById('subscriptionForm');
+    const platformInput = document.getElementById('subscriptionPlatform');
+    const costInput = document.getElementById('subscriptionCost');
+    const billingDateInput = document.getElementById('subscriptionBillingDate');
+    const activeInput = document.getElementById('subscriptionActive');
+    const title = document.getElementById('subscriptionModalTitle');
+    const submitButton = document.getElementById('subscriptionSubmitBtn');
 
     const closeModal = () => {
         modal.classList.remove('open');
@@ -287,8 +311,25 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     openButton.addEventListener('click', () => {
+        form.reset();
+        form.action = "{% url 'crear_suscripcion' %}";
+        title.textContent = 'Agregar suscripción';
+        submitButton.textContent = 'Guardar suscripción';
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
+    });
+    document.querySelectorAll('.js-edit-subscription').forEach((button) => {
+        button.addEventListener('click', () => {
+            form.action = button.dataset.editUrl;
+            platformInput.value = button.dataset.platformId;
+            costInput.value = button.dataset.cost;
+            billingDateInput.value = button.dataset.billingDate;
+            activeInput.checked = button.dataset.active === 'true';
+            title.textContent = 'Editar suscripción';
+            submitButton.textContent = 'Guardar cambios';
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+        });
     });
     closeButton.addEventListener('click', closeModal);
     cancelButton.addEventListener('click', closeModal);

@@ -155,6 +155,61 @@ class PatronStrategyYServiciosTests(TestCase):
         self.assertEqual(registro.contenido, self.peli_corta_netflix)
         self.assertEqual(registro.minutos_consumidos, 30)
 
+    def test_vista_actualizar_progreso_actualiza_plataforma_y_fecha_limite(self):
+        self.client.force_login(self.user)
+        fecha_limite = timezone.localdate() + timedelta(days=5)
+
+        response = self.client.post(
+            reverse("actualizar_progreso"),
+            {
+                "tipo_contenido": "pelicula",
+                "contenido_id": self.peli_urgente.id,
+                "estado_actual": "PENDIENTE",
+                "minutos_avance": 0,
+                "plataforma_id": self.netflix.pk,
+                "fecha_limite_visualizacion": fecha_limite.isoformat(),
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.peli_urgente.refresh_from_db()
+        self.assertEqual(self.peli_urgente.plataforma, self.netflix)
+        self.assertEqual(self.peli_urgente.fecha_limite_visualizacion, fecha_limite)
+
+    def test_eliminar_contenido_solo_permite_eliminar_contenido_propio(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("eliminar_contenido"),
+            {
+                "tipo_contenido": "pelicula",
+                "contenido_id": self.peli_urgente.pk,
+            },
+        )
+
+        self.assertRedirects(response, reverse("catalogo"))
+        self.assertFalse(Pelicula.objects.filter(pk=self.peli_urgente.pk).exists())
+
+        otro_usuario = Usuario.objects.create_user(
+            username="otro_usuario",
+            email="otro@test.com",
+            password="Password123!",
+        )
+        contenido_ajeno = Pelicula.objects.create(
+            usuario=otro_usuario,
+            plataforma=self.netflix,
+            titulo="Contenido ajeno",
+            duracion_total=90,
+        )
+        response = self.client.post(
+            reverse("eliminar_contenido"),
+            {
+                "tipo_contenido": "pelicula",
+                "contenido_id": contenido_ajeno.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Pelicula.objects.filter(pk=contenido_ajeno.pk).exists())
+
     def test_vista_actualizar_progreso_registra_minutos_de_serie(self):
         serie = Serie.objects.create(
             usuario=self.user,
@@ -256,3 +311,6 @@ class PatronStrategyYServiciosTests(TestCase):
                 self.assertContains(response, 'name="contenido_id"')
                 self.assertContains(response, 'name="minutos_avance"')
                 self.assertContains(response, "episodios_avance")
+                self.assertContains(response, 'name="plataforma_id"')
+                self.assertContains(response, 'name="fecha_limite_visualizacion"')
+                self.assertContains(response, 'id="deleteContentForm"')
