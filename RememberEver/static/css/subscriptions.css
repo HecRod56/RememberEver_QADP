@@ -215,6 +215,17 @@
     border-bottom: 1px solid var(--border-subtle);
 }
 
+.service-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.service-actions form {
+    margin: 0;
+}
+
 .row-highlight {
     background-color: var(--accent-soft);
 }
