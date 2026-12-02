@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Watchlist — Gestor de Catálogo{% endblock %}</title>
+    <title>{% block title %}RememberEver — Gestor de Catálogo{% endblock %}</title>
     <script>
         const savedTheme = localStorage.getItem('rememberever-theme');
         document.documentElement.dataset.theme =
@@ -20,7 +20,7 @@
         <div class="nav-left">
             <a href="{% url 'home' %}" class="brand">
                 <span class="brand-icon">▶</span>
-                <span class="brand-name">watchlist</span>
+                <span class="brand-name">RememberEver</span>
             </a>
             {% if request.user.is_authenticated %}
             <nav class="nav-links">
