@@ -8,7 +8,7 @@ from django.utils import timezone
 
 class Plataforma(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
-    url_web = models.URLField(blank=True)
+    url_web = models.URLField(blank=True, max_length=500)
 
     def obtener_contenidos_asociados(self) -> list:
         peliculas = list(self.peliculas.all())

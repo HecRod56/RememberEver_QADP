@@ -38,7 +38,7 @@ class ContenidoAudiovisual(models.Model):
         default=EstadoChoices.PENDIENTE,
     )
     tmdb_id = models.PositiveIntegerField(null=True, blank=True, db_index=True)
-    poster_url = models.URLField(blank=True)
+    poster_url = models.URLField(blank=True, max_length=500)
 
     class Meta:
         abstract = True
