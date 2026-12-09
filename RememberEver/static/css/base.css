@@ -130,15 +130,10 @@ a {
 }
 
 .brand-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     width: 28px;
     height: 28px;
-    background-color: var(--accent-primary);
-    color: var(--text-on-accent);
-    border-radius: 7px;
-    font-size: 0.75rem;
+    object-fit: contain;
+    background-color: transparent;
 }
 
 .nav-links {

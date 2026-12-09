@@ -10,6 +10,7 @@
         document.documentElement.dataset.theme =
             savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
     </script>
+    <link rel="icon" type="image/png" href="{% static 'img/logo-remember-ever.png' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -19,7 +20,7 @@
     <header class="navbar">
         <div class="nav-left">
             <a href="{% url 'home' %}" class="brand">
-                <span class="brand-icon">▶</span>
+                <img src="{% static 'img/logo-remember-ever.png' %}" alt="" class="brand-icon">
                 <span class="brand-name">RememberEver</span>
             </a>
             {% if request.user.is_authenticated %}
